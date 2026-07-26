@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Книга Рецептов</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            padding: 40px 20px;
+            color: white;
+        }
+
+        header h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .controls {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .search-box {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 15px 20px 15px 50px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .search-box::before {
+            content: "🔍";
+            position: absolute;
+            left: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.2rem;
+        }
+
+        .filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .filter-btn {
+            padding: 10px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+            font-weight: 500;
+            font-family: inherit;
+        }
+
+        .filter-btn:hover {
+            border-color: #667eea;
+            color: #667eea;
+        }
+
+        .filter-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .recipes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 25px;
+        }
+
+        .recipe-card {
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+            cursor: pointer;
+        }
+
+        .recipe-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+        }
+
+        .recipe-image {
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+        }
+
+        .recipe-content {
+            padding: 20px;
+        }
+
+        .recipe-category {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        .category-dessert { background: #ffe0e0; color: #c0392b; }
+        .category-snack { background: #e0f7e0; color: #27ae60; }
+        .category-main { background: #e0e8ff; color: #2980b9; }
+        .category-breakfast { background: #fff3e0; color: #e67e22; }
+        .category-healthy { background: #e0f0e0; color: #27ae60; }
+
+        .recipe-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .recipe-preview {
+            color: #666;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .recipe-meta {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+            font-size: 0.85rem;
+            color: #888;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 60px 20px;
+            color: white;
+        }
+
+        .no-results h2 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            overflow-y: auto;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            max-width: 700px;
+            width: 100%;
+            margin: 40px auto;
+            position: relative;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(0,0,0,0.1);
+            cursor: pointer;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.3s;
+            z-index: 10;
+        }
+
+        .modal-close:hover {
+            background: rgba(0,0,0,0.2);
+        }
+
+        .modal-body {
+            padding: 40px;
+        }
+
+        .modal-title {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+            padding-right: 40px;
+        }
+
+        .modal-category {
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+
+        .section {
+            margin-bottom: 25px;
+        }
+
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #667eea;
+        }
+
+        .ingredients-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .ingredients-list li {
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .ingredients-list li::before {
+            content: "•";
+            color: #667eea;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .instructions-list {
+            list-style: none;
+            counter-reset: step-counter;
+            padding: 0;
+        }
+
+        .instructions-list li {
+            counter-increment: step-counter;
+            padding: 12px 0 12px 45px;
+            position: relative;
+            border-bottom: 1px solid #f0f0f0;
+            line-height: 1.6;
+        }
+
+        .instructions-list li::before {
+            content: counter(step-counter);
+            position: absolute;
+            left: 0;
+            top: 12px;
+            width: 30px;
+            height: 30px;
+            background: #667eea;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        @media (max-width: 768px) {
+            header h1 { font-size: 2rem; }
+            .recipes-grid { grid-template-columns: 1fr; }
+            .modal-body { padding: 25px; }
+            .modal-title { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🍳 Книга Рецептов</h1>
+            <p>Ваша личная коллекция любимых рецептов</p>
+        </header>
+
+        <div class="controls">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Поиск рецептов по названию или ингредиентам...">
+            </div>
+            <div class="filters">
+                <button class="filter-btn active" data-category="all">Все</button>
+                <button class="filter-btn" data-category="dessert">Десерты</button>
+                <button class="filter-btn" data-category="main">Основные блюда</button>
+                <button class="filter-btn" data-category="snack">Закуски</button>
+                <button class="filter-btn" data-category="breakfast">Завтрак</button>
+                <button class="filter-btn" data-category="healthy">ПП / Здоровое</button>
+            </div>
+        </div>
+
+        <div class="recipes-grid" id="recipesGrid"></div>
+        
+        <div class="no-results" id="noResults" style="display: none;">
+            <h2>😕 Ничего не найдено</h2>
+            <p>Попробуйте изменить поисковый запрос или фильтр</p>
+        </div>
+    </div>
+
+    <div class="modal" id="recipeModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal()">&times;</button>
+            <div class="modal-body" id="modalBody"></div>
+        </div>
+    </div>
+
+    <script>
+        const recipes = [
+            {
+                id: 1,
+                title: "Злаковый батончик",
+                category: "snack",
+                categoryLabel: "Закуска",
+                emoji: "🥜",
+                ingredients: [
+                    "1/2 чашки миндальной пасты",
+                    "2 банана, пюрированных",
+                    "1/2 чашки миндаля",
+                    "1/4 чашки сушеных абрикосов",
+                    "1/4 чашки изюма",
+                    "1/4 чашки подсолнечных, тыквенных и т.д. семян",
+                    "1 чашка овсяных хлопьев"
+                ],
+                instructions: [
+                    "Разогреть духовку до 160 градусов. Застелить противень или форму пергаментной бумагой.",
+                    "В маленькой кастрюле разогреть миндальную пасту и бананы. Тщательно перемешать и отставить в сторону.",
+                    "В блендере слегка измельчить миндаль, абрикосы, изюм и вишню. Переложить в миску.",
+                    "Добавить семена и овсяные хлопья. Добавить миндально-банановую смесь, тщательно перемешать.",
+                    "Переложить смесь в форму и распределить.",
+                    "Выпекать 20-25 минут. Дать остыть и нарезать."
+                ]
+            },
+            {
+                id: 2,
+                title: "Банановый брауни (без сахара)",
+                category: "dessert",
+                categoryLabel: "Десерт",
+                emoji: "🍫",
+                ingredients: [
+                    "2 спелых банана (300г)",
+                    "3 яйца",
+                    "70г рисовой муки",
+                    "40г какао",
+                    "1 ч.л. разрыхлителя",
+                    "100 мл молока 2,5%",
+                    "5г сахарозаменителя (можно без него)",
+                    "10г горького шоколада (можно без него)"
+                ],
+                instructions: [
+                    "1 банан, яйца, муку, какао, разрыхлитель, молоко, сахзам в блендер, смешать до состояния жидкого теста.",
+                    "Второй банан разрезать произвольно, выложить на дно формы.",
+                    "Вылить сверху тесто и выпекать в разогретой духовке при 180 градусах 40 минут.",
+                    "Шоколад растопить и полить сверху остывшего брауни! Можно есть сразу, а можно охладить!"
+                ]
+            },
+            {
+                id: 3,
+                title: "Фруктово-ореховой батончик",
+                category: "healthy",
+                categoryLabel: "ПП / Здоровое",
+                emoji: "🍑",
+                ingredients: [
+                    "1 чашка (150г) абрикосов сушеных, порубленных",
+                    "1 чашка (150-180г) фиников, порубленных",
+                    "1 чашка (140г) сырого кешью",
+                    "1/2 чашки (60г) сырого миндаля (очищенного)",
+                    "2 столовые ложки конопляных семян",
+                    "щепотка морской соли",
+                    "1 1/4 чашки (100г) кокосовой стружки",
+                    "2 столовые ложки ванильного экстракта",
+                    "1-2 столовые ложки холодной воды"
+                ],
+                instructions: [
+                    "Измельчить кешью, миндаль и конопляные семена в блендере до консистенции более-менее близкой к муке.",
+                    "Затем добавить порубленные абрикосы, финики и щепотку соли, тщательно измельчить. Затем добавить кокосовую стружку, слегка измельчить, добавить экстракт и немного воды, столько, сколько нужно для получения рассыпчатой, но не слишком, консистенции.",
+                    "Переложить массу в форму, слегка выровнять лопаткой и поместить в холодильник на час перед тем, как подавать."
+                ]
+            },
+            {
+                id: 4,
+                title: "Куриные ножки без фритюра",
+                category: "main",
+                categoryLabel: "Основное блюдо",
+                emoji: "🍗",
+                ingredients: [
+                    "Куриные ножки - 8-10шт.",
+                    "Панировочные сухари Панко - 1ст.",
+                    "Чеснок - 2зуб.",
+                    "Итальянские травы щепотка",
+                    "Сок лимона - 1/2шт.",
+                    "Оливковое масло - 2ст.л.",
+                    "Соль щепотка"
+                ],
+                instructions: [
+                    "Куриные ножки моем, обсушиваем бумажным полотенцем, снимаем кожу и делаем 3-4 надреза до косточки.",
+                    "Затем добавляем к ним крупно нарезанный чеснок, специи, соль, сок лимона, оливковое масло, перемешиваем, накрываем крышкой и оставляем мариноваться на час-два.",
+                    "Для панировки лучше всего выбрать сухари Панко, они бывают разных брендов и продаются в супермаркетах.",
+                    "Каждую ножку густо обваливаем в сухарях и выкладываем на пергамент.",
+                    "Остатками маринада поливаем ножки и отправляем их в разогретую до 200 градусов духовку на 25 минут.",
+                    "Готовые ножки подаем с соусом или гарниром."
+                ]
+            },
+            {
+                id: 5,
+                title: "Баклажаны с сыром (запеченные)",
+                category: "main",
+                categoryLabel: "Основное блюдо",
+                emoji: "🍆",
+                ingredients: [
+                    "Баклажаны",
+                    "Соль",
+                    "Оливковое масло",
+                    "Помидоры (томатный соус)",
+                    "Базилик / кинза",
+                    "Моцарелла / фета / сулугуни / другой сыр",
+                    "Перец",
+                    "Тертый пармезан"
+                ],
+                instructions: [
+                    "Половинки баклажанов надрезаем, солим, сбрызгиваем маслом и запекаем 25 минут при 200 градусах.",
+                    "Разрыхляем мякоть, выкладываем в лодочку помидоры (томатный соус), базилик/кинзу, моцареллу/фету/сулугуни/другой сыр.",
+                    "Сверху немного перца, соли и тертого пармезана.",
+                    "Запекаем до румяного цвета при 200 градусах."
+                ]
+            },
+            {
+                id: 6,
+                title: "Омлетный рулет с творогом",
+                category: "breakfast",
+                categoryLabel: "Завтрак",
+                emoji: "🍳",
+                ingredients: [
+                    "3 яйца",
+                    "20 гр шпината",
+                    "Соль и перец по вкусу",
+                    "1 пачка творога",
+                    "3 ложки греческого йогурта",
+                    "Укроп",
+                    "Лимонный сок",
+                    "Паприка",
+                    "Хмели-сунели",
+                    "Немного воды",
+                    "Авокадо"
+                ],
+                instructions: [
+                    "Взбить три яйца и 20 гр шпината, соль и перец по вкусу.",
+                    "Обжарить омлет и дать ему остыть.",
+                    "Крем: пачка творога, 3 ложки греческого йогурта, укроп, соль, перец, лимонный сок, паприка, хмели-сунели, немного воды и все взбить в блендере.",
+                    "Намазать омлет кремом, добавить авокадо и свернуть в трубочку.",
+                    "Разрезать на маленькие кусочки."
+                ]
+            },
+            {
+                id: 7,
+                title: "Панакота (2 порции)",
+                category: "dessert",
+                categoryLabel: "Десерт",
+                emoji: "🍮",
+                ingredients: [
+                    "Кофе 150 мл",
+                    "Ряженка 400 мл",
+                    "Желатин 10 г",
+                    "Подсластитель по вкусу"
+                ],
+                instructions: [
+                    "Распустить желатин в приготовленном кофе.",
+                    "Добавить подсластитель по вкусу, затем влей ряженку.",
+                    "Разлей по формам.",
+                    "Поставить в холодильник или морозилку до полного застывания. Это примерно 1,5-2 часа."
+                ],
+                macros: "КБЖУ 1 порции: 143/10/8/8"
+            },
+            {
+                id: 8,
+                title: "Малиновый крамбл",
+                category: "dessert",
+                categoryLabel: "Десерт",
+                emoji: "🫐",
+                ingredients: [
+                    "Малина",
+                    "Сахар",
+                    "100 гр овсянки",
+                    "Соль",
+                    "Сливочное холодное масло",
+                    "200 гр творога",
+                    "Апельсиновая цедра",
+                    "Миндальные лепестки"
+                ],
+                instructions: [
+                    "Выкладываем малину и присыпаем сахаром.",
+                    "Второй слой: смешать 100 гр овсянки, соль, сливочное холодное масло — перетереть в крошку и выложить на малину.",
+                    "Третий слой: смешать 200 гр творога, апельсиновую цедру и немного сахара.",
+                    "Присыпать миндальными лепестками.",
+                    "Выпекать 25-30 мин при 180°."
+                ]
+            },
+            {
+                id: 9,
+                title: "Coco Bliss Bites",
+                category: "healthy",
+                categoryLabel: "ПП / Здоровое",
+                emoji: "🥥",
+                description: "Нежный ПП-десерт с кокосовой основой и покрытием из тёмного шоколада без сахара. Вкус получается как у классических кокосовых батончиков, но в более лёгкой и натуральной версии.",
+                ingredients: [
+                    "Кокосовая стружка",
+                    "Био-йогурт 2% (можно любой, но 2% даёт лёгкую кремовую текстуру без лишней жирности)",
+                    "Сироп топинамбура (по вкусу)",
+                    "Тёмный шоколад без сахара",
+                    "Оливковое масло — 1 ст. ложка"
+                ],
+                instructions: [
+                    "Смешать кокосовую стружку, йогурт и сироп топинамбура до однородной массы.",
+                    "Сформировать небольшие плоские кружочки.",
+                    "Убрать в холодильник на 1-2 часа до уплотнения.",
+                    "Растопить тёмный шоколад без сахара на водяной бане, добавить оливковое масло для гладкой текстуры.",
+                    "Окунуть кокосовые заготовки в шоколад.",
+                    "Выложить на пергамент, посыпать кокосовой стружкой.",
+                    "Убрать в морозилку на 15-20 минут.",
+                    "Достать и подавать."
+                ]
+            }
+        ];
+
+        let currentFilter = 'all';
+        let searchQuery = '';
+
+        function renderRecipes() {
+            const grid = document.getElementById('recipesGrid');
+            const noResults = document.getElementById('noResults');
+            
+            let filtered = recipes.filter(r => {
+                const matchesCategory = currentFilter === 'all' || r.category === currentFilter;
+                const matchesSearch = !searchQuery || 
+                    r.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                    r.ingredients.some(i => i.toLowerCase().includes(searchQuery.toLowerCase()));
+                return matchesCategory && matchesSearch;
+            });
+
+            if (filtered.length === 0) {
+                grid.style.display = 'none';
+                noResults.style.display = 'block';
+                return;
+            }
+
+            grid.style.display = 'grid';
+            noResults.style.display = 'none';
+
+            grid.innerHTML = filtered.map(recipe => `
+                <div class="recipe-card" onclick="openModal(${recipe.id})">
+                    <div class="recipe-image">${recipe.emoji}</div>
+                    <div class="recipe-content">
+                        <span class="recipe-category category-${recipe.category}">${recipe.categoryLabel}</span>
+                        <h3 class="recipe-title">${recipe.title}</h3>
+                        <p class="recipe-preview">${recipe.ingredients.slice(0, 3).join(', ')}...</p>
+                        <div class="recipe-meta">
+                            <span>📝 ${recipe.ingredients.length} ингредиентов</span>
+                            <span>👨‍🍳 ${recipe.instructions.length} шагов</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openModal(id) {
+            const recipe = recipes.find(r => r.id === id);
+            if (!recipe) return;
+
+            const modalBody = document.getElementById('modalBody');
+            modalBody.innerHTML = `
+                <span class="recipe-category modal-category category-${recipe.category}">${recipe.categoryLabel}</span>
+                <h2 class="modal-title">${recipe.emoji} ${recipe.title}</h2>
+                ${recipe.description ? `<p style="color: #666; margin-bottom: 20px; line-height: 1.6;">${recipe.description}</p>` : ''}
+                ${recipe.macros ? `<p style="color: #667eea; font-weight: 600; margin-bottom: 20px;">${recipe.macros}</p>` : ''}
+                
+                <div class="section">
+                    <h3 class="section-title">🥘 Ингредиенты</h3>
+                    <ul class="ingredients-list">
+                        ${recipe.ingredients.map(i => `<li>${i}</li>`).join('')}
+                    </ul>
+                </div>
+                
+                <div class="section">
+                    <h3 class="section-title">👨‍🍳 Приготовление</h3>
+                    <ol class="instructions-list">
+                        ${recipe.instructions.map(s => `<li>${s}</li>`).join('')}
+                    </ol>
+                </div>
+            `;
+
+            document.getElementById('recipeModal').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            document.getElementById('recipeModal').classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            searchQuery = e.target.value;
+            renderRecipes();
+        });
+
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentFilter = btn.dataset.category;
+                renderRecipes();
+            });
+        });
+
+        document.getElementById('recipeModal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('recipeModal')) {
+                closeModal();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
+        });
+
+        renderRecipes();
+    </script>
+</body>
+</html>
